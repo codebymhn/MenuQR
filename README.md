@@ -1,61 +1,82 @@
-# MENUQR
+# Dionys
 
-Lets restaurants, cafés and other food businesses create elegant digital menus, customize them, and share them with customers through a QR code.
+A quiet, interactive map of your semester. Modules sit at the centre of their own maps and every course branches off them with a pipeline, so what is **done**, **in progress** and **untouched** is visible at a glance — before the panic sets in.
 
-> **Status: front-end MVP.** The whole product flow is clickable. There is no backend yet: all data is saved in the browser's `localStorage`.
+> **Status: front-end MVP.** Everything is clickable and persisted in the browser's `localStorage`; there is no account or backend yet.
+
+## The map
+
+- **Modules are nodes.** Each module is a dark hub: its name, how far it has progressed, and a shortcut to add courses.
+- **Courses are branches.** Every course is a card connected to its module by an SVG pipeline. Pipelines inherit the course's state, and the endpoint dot sits on the card edge. Geometry is measured live with `ResizeObserver`, so lines stay attached at every screen size and while panels reflow.
+- **Three states, three shapes.** Status is never conveyed by colour alone:
+  - **Untouched** — dashed hollow ring, dashed pipeline
+  - **In progress** — half-filled ring and an olive pipeline
+  - **Done** — filled ring with a check, solid ink pipeline
+- **Filters keep the map stable.** Choose All, Untouched, In progress or Done. Non-matching courses fade to ghosts, their pipelines almost disappear, and modules with no matches dim. The layout does not jump, so you keep your spatial memory of the map.
+- **Live progress.** Each hub has its own 0–100% readout; the header bar stacks done / in-progress / untouched for the whole semester.
 
 ## Features
 
-| Area | What's included |
+| Area | What you can do |
 | --- | --- |
-| **Landing page** (`/`) | Hero with a live, scrollable phone preview of a real menu. Scannable QR card, features, paper vs. digital comparison, "How it works", pricing, FAQ, call-to-action banner, footer |
-| **Auth** (`/login`, `/signup`) | Mock sign up and log in with form validation. One-click **demo account** (Le Jardin) |
-| **Dashboard** (`/dashboard`) | Stats, your menus, a getting-started checklist, quick QR card |
-| **My Menus** (`/menus`) | Create (blank or copy of another menu), duplicate, delete, filter and search menus |
-| **Menu editor** (`/menus/:id`) | **Content**: categories and dishes, drag-and-drop reordering, image upload, labels (vegetarian, spicy…), sold-out toggle<br>**Design**: 5 themes, brand color, 4 font pairings, 3 layouts (list / cards / minimal), cover image, display options<br>**Settings**: menu name, public link (slug), restaurant info, currency, delete<br>**QR Code**: color, center logo, PNG / SVG download, printable table card<br>Live phone preview next to the editor (full-screen preview on mobile) |
-| **Analytics** (`/analytics`) | Views and scans chart, top dishes, busiest hours, device split. Uses demo data for now |
-| **Settings** (`/settings`) | Profile, restaurant info, plan (mock Pro upgrade), reset demo data |
-| **Public menu** (`/m/:slug`) | The page customers see after scanning: themed, sticky category navigation, dish search, dish detail sheet. Shows a "not published" page for drafts |
+| **Status** | Click a course's status marker to cycle untouched → in progress → done → untouched. Tooltip and screen-reader labels say what the next click will do. |
+| **Filter** | Filter by status with the chips (or keys `1`–`4`). Counts update live. A banner appears if nothing matches the current filter. |
+| **Add** | **New module** opens a dialog where you can also paste a list of courses (one per line or comma-separated). **Add course** inside a module works the same way; several course names separated by commas become several cards. |
+| **Rename** | Click a module name or a course name to edit it inline. `Enter` commits, `Esc` cancels. |
+| **Delete** | Delete a course with its row button, or a whole module from the hub. Deletions are confirmed by an **Undo** toast (module deletion also removes its courses). |
+| **Recover** | The map menu can restore the sample map or clear everything, both undoable. |
+| **Persistence** | Your map is saved on this device automatically; there is no login. |
+| **Responsive** | Three clusters per row on large screens, two on laptops/tablets, one on phones. Below 680px the hub moves above its branches and pipelines fan downwards; hover-only actions become visible on touch. |
+| **Keyboard** | `1`–`4` switch filters, `N` opens the new-module dialog, `Esc` closes dialogs/composers, `Enter` commits inline edits. |
 
-Works on phones, with a bottom tab bar and sheet-style dialogs, as in the mobile mockups.
+## Interface notes
+
+The brief asked for efficiency rather than spectacle, so the palette is warm paper, ink and one muted olive accent. There are no gradients or colour-coded statuses; hierarchy comes from the dark hubs, hairline borders, a faint dot grid, and typography (Cormorant Garamond for names, Inter for UI, JetBrains Mono for small labels). Actions sit where they are needed: status on each card, add inside the hub, filters in the header, delete on hover (or always on touch).
 
 ## Tech stack
 
 - [Vite](https://vite.dev) + React 19 + TypeScript
-- Tailwind CSS v4 (design tokens are in `src/index.css`)
-- React Router 7 · Zustand (saved to `localStorage`) · dnd-kit · qrcode.react · lucide-react
-- Self-hosted fonts via Fontsource: Plus Jakarta Sans, Inter, Cormorant Garamond, Playfair Display, Poppins
+- Tailwind CSS v4 (tokens in `src/index.css`)
+- [Zustand](https://zustand.docs.pmnd.rs) stores, persisted to `localStorage`
+- Lucide icons, self-hosted Fontsource fonts
 
 ## Getting started
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # type-check and build the production bundle into dist/
+npm run build      # type-check + production build
 npm run preview
 ```
 
-Click **Explore the demo account** on `/login` to load the sample "Le Jardin" restaurant. You can also sign up with any email and a password of 6+ characters.
+The first visit loads a sample five-module semester so the map is not empty. Restore or clear it from the **⋯** menu in the header.
 
 ## Project structure
 
 ```
 src/
-  lib/          types, themes, seed data, demo analytics, helpers
-  store/        Zustand app store (persisted) + toast store
+  App.tsx                  layout, filters, shortcuts, undo actions
+  index.css                design tokens, cluster geometry, pipelines, motion
+  types.ts                 Module / Course / status types and labels
+  lib/
+    seed.ts                sample semester
+    utils.ts               ids, text splitting, class helper
+  store/
+    mapStore.ts            persisted map data + all mutations (with restore helpers)
+    toastStore.ts          undo toast
   components/
-    ui/         Button, Field, Modal, Toaster, ImageUpload, brand assets
-    layout/     App shell (sidebar, mobile top bar and bottom nav)
-    menu/       MenuView (customer-facing renderer), PhoneFrame, QR export helpers
-    editor/     Content / Design / Settings / QR tabs, dish & category modals
-  pages/        Landing, Auth, Dashboard, Menus, MenuEditor, Analytics, AccountSettings, PublicMenu
+    TopBar.tsx             brand, progress, filters, new module, map menu
+    ModuleCluster.tsx      hub, measured SVG pipelines, add-course composer
+    CourseCard.tsx         status marker, inline rename, delete
+    StatusGlyph.tsx        the three status marks
+    NewModuleDialog.tsx    add a module (+ optional courses)
+    EmptyMap.tsx           first-run / cleared state
+    Toaster.tsx            undo toast
 ```
 
-`MenuView` is the single renderer for the customer-facing menu. The editor's live preview, the landing hero and the public `/m/:slug` page all use it, so they always match.
+## Next steps
 
-## Next steps (backend)
-
-- Real authentication and a database (menus, restaurants, users)
-- Image storage (images are currently compressed and stored as data URLs)
-- Public menu served from the server, so QR codes work on every device. Right now a menu can only be opened in the browser where it was created
-- Real scan and view tracking for analytics, and billing for the Pro plan
+- Per-course notes, deadlines and a lightweight weekly focus view
+- Search across modules and courses
+- Drag to reorder courses, and reorder modules
+- Optional sync so the map follows you between devices
